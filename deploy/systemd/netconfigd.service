@@ -1,0 +1,26 @@
+[Unit]
+Description=NetConfig backend
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=netconfig
+Group=netconfig
+WorkingDirectory=/opt/netconfig
+Environment=NETCONFIG_DSN=file:/var/lib/netconfig/netconfig.db
+Environment=NETCONFIG_DATA_ROOT=/var/lib/netconfig/data
+Environment=NETCONFIG_WEB_ROOT=/opt/netconfig/web
+Environment=NETCONFIG_STORAGE_CONFIG=/var/lib/netconfig/storage.json
+Environment=NETCONFIG_HTTP_ADDR=127.0.0.1:8080
+LoadCredential=netconfig_master_key:/etc/netconfig/netconfig_master_key
+ExecStart=/usr/local/bin/netconfigd
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/netconfig
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,48 @@
+# Runtime state and credentials
+/data/
+/*.db*
+/*.sqlite*
+/devices.yaml
+/devices.stand.yaml
+**/.env
+**/.env.*
+**/netconfig_master_key
+**/netstat_master_key
+/master_key
+/netstat-master/
+*.pem
+!internal/transport/testdata/jump_test_key*.pem
+*.key
+deploy/gitea/*_ed25519
+!deploy/gitea/*_ed25519.pub
+
+# Binaries and build output
+/node_modules/
+/netconfigd
+/netconfig-import
+/netstatd
+/netstat-import
+/build/
+/.build/
+/web/dist/
+/web/node_modules/
+/web/tsconfig.tsbuildinfo
+*.log
+*.test
+coverage.out
+
+# Local workspaces, labs and legacy sources
+/.worktrees/
+/.tmp/
+/tmp/
+/.kimi-tmp/
+/.stand/
+/.eve-ng-tmp/
+/.superpowers/
+/BDCOM/
+/net_statistics/
+
+# OS/editor files
+.DS_Store
+*.swp
+*~

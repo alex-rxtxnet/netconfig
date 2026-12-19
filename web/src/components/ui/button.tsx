@@ -1,0 +1,10 @@
+import * as React from 'react'
+import { Slot } from '@radix-ui/react-slot'
+import { cn } from '@/lib/utils'
+
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> { asChild?: boolean; variant?: 'default' | 'outline' | 'ghost'; size?: 'default' | 'sm' }
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({ className, variant = 'default', size = 'default', asChild = false, ...props }, ref) => {
+  const Comp = asChild ? Slot : 'button'
+  return <Comp ref={ref} className={cn('inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50', variant === 'default' && 'bg-primary text-primary-foreground hover:bg-blue-600', variant === 'outline' && 'border bg-white hover:bg-slate-50', variant === 'ghost' && 'hover:bg-slate-100', size === 'default' ? 'h-10 px-4' : 'h-8 px-3 text-xs', className)} {...props} />
+})
+Button.displayName = 'Button'

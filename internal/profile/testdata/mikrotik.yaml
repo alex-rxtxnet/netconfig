@@ -1,0 +1,47 @@
+name: MikroTik RouterOS
+prompt: '\[[^\]\r\n]+@[^\]\r\n]+\] > $'
+commands_per_session: 0
+inter_session_delay: 0
+max_batches: 4
+replacements:
+  - pattern: "(ipsec-secret=)[^ \\r\\n]+"
+    replacement: "${1}XXXXX"
+  - pattern: "(secret=)[^ \\r\\n]+"
+    replacement: "${1}XXXXX"
+  - pattern: "(password=)[^ \\r\\n]+"
+    replacement: "${1}XXXXX"
+  - pattern: "VLRadius"
+    replacement: "XXXXX"
+  - pattern: "name=TArgos"
+    replacement: "name=XXXXX"
+  - pattern: '(?m)^(\s*uptime:\s*).*$'
+    replacement: '${1}<volatile>'
+  - pattern: '(?m)^(\s*free-memory:\s*).*$'
+    replacement: '${1}<volatile>'
+  - pattern: '(?m)^(\s*cpu-load:\s*).*$'
+    replacement: '${1}<volatile>'
+  - pattern: '(?m)^(\s*write-sect-since-reboot:\s*).*$'
+    replacement: '${1}<volatile>'
+  - pattern: '(?m)^(\s*write-sect-total:\s*).*$'
+    replacement: '${1}<volatile>'
+commands:
+  - id: routerboard
+    command: system routerboard print
+    output: routerboard.txt
+    required: false
+    timeout: 20s
+  - id: config
+    command: export compact
+    output: config.txt
+    required: true
+    timeout: 60s
+  - id: interface
+    command: interface print
+    output: interface.txt
+    required: false
+    timeout: 30s
+  - id: resource
+    command: system resource print
+    output: resource.txt
+    required: false
+    timeout: 20s

@@ -1,0 +1,21 @@
+services:
+  netconfig:
+    image: rxtxnet/netconfig:${NETCONFIG_VERSION:-latest}
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    ports:
+      - "8080:8080"
+    environment:
+      MASTER_KEY_FILE: /run/secrets/netconfig_master_key
+      NETCONFIG_BOOTSTRAP_ADMIN: ${NETCONFIG_BOOTSTRAP_ADMIN:-admin}
+      NETCONFIG_BOOTSTRAP_PASSWORD: ${NETCONFIG_BOOTSTRAP_PASSWORD:-admin}
+    volumes:
+      - ./master_key:/run/secrets/netconfig_master_key:ro
+      - netconfig-database:/var/lib/netconfig
+      - netconfig-snapshots:/var/lib/netconfig/data
+
+volumes:
+  netconfig-database:
+  netconfig-snapshots:
