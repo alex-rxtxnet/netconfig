@@ -37,6 +37,24 @@ func (r inventoryRuntime) ApplyDevices(ctx context.Context, configs []domain.Dev
 	return nil
 }
 
+func (r inventoryRuntime) RefreshCredentialGroup(ctx context.Context, groupID string) error {
+	configs, err := r.devices.ListDevices(ctx, true)
+	if err != nil {
+		return err
+	}
+	for _, item := range configs {
+		if item.CredentialGroupID != groupID {
+			continue
+		}
+		target, err := r.devices.Target(ctx, item.ID)
+		if err != nil {
+			return err
+		}
+		r.handler.UpsertDevice(item.Device, target)
+	}
+	return nil
+}
+
 func loadSourceRuntime(ctx context.Context, repo *store.DeviceRepository, configs []domain.DeviceConfig) ([]domain.Device, map[string]transport.Target, error) {
 	devices := make([]domain.Device, 0, len(configs))
 	targets := make(map[string]transport.Target, len(configs))

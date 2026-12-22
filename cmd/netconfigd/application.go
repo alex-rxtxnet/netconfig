@@ -171,10 +171,12 @@ func buildApplication(ctx context.Context, cfg config.Config, db *gorm.DB, key [
 	inventoryHandler := api.NewInventoryHandler(deviceStore)
 	sourceStore := store.NewInventorySourceRepository(db, cipher)
 	readers := map[string]inventory.Reader{"csv": inventory.CSVReader{}, "postgresql": inventory.SQLReader{}, "mysql": inventory.SQLReader{}, "sqlite": inventory.SQLReader{}, "netbox": inventory.NetBoxReader{}}
-	synchronizer := inventory.NewSynchronizer(db, sourceStore, deviceStore, readers, inventoryRuntime{handler: handler, devices: deviceStore})
+	runtime := inventoryRuntime{handler: handler, devices: deviceStore}
+	synchronizer := inventory.NewSynchronizer(db, sourceStore, deviceStore, readers, runtime)
 	sourceScheduler := inventory.NewScheduler(sourceStore, synchronizer)
 	sourceHandler := api.NewInventorySourceHandler(sourceStore, synchronizer)
 	sourceHandler.SetJumpHostRepository(jumpHosts)
+	sourceHandler.SetCredentialGroupRuntime(runtime)
 	jumpHostHandler := api.NewJumpHostHandler(jumpHosts, transport.SSHDialer{}, admin)
 	mux := http.NewServeMux()
 	mux.Handle("/healthz", handler)

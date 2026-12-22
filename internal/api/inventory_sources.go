@@ -20,15 +20,24 @@ type SourceSynchronizer interface {
 	ApplySourceState(context.Context, string, bool) error
 }
 
+type CredentialGroupRuntime interface {
+	RefreshCredentialGroup(context.Context, string) error
+}
+
 type InventorySourceHandler struct {
-	mux       *http.ServeMux
-	store     *store.InventorySourceRepository
-	sync      SourceSynchronizer
-	jumpHosts *store.JumpHostRepository
+	mux              *http.ServeMux
+	store            *store.InventorySourceRepository
+	sync             SourceSynchronizer
+	jumpHosts        *store.JumpHostRepository
+	credentialGroups CredentialGroupRuntime
 }
 
 func (h *InventorySourceHandler) SetJumpHostRepository(repository *store.JumpHostRepository) {
 	h.jumpHosts = repository
+}
+
+func (h *InventorySourceHandler) SetCredentialGroupRuntime(runtime CredentialGroupRuntime) {
+	h.credentialGroups = runtime
 }
 
 func NewInventorySourceHandler(repository *store.InventorySourceRepository, synchronizer SourceSynchronizer) *InventorySourceHandler {
@@ -268,6 +277,12 @@ func (h *InventorySourceHandler) saveGroup(w http.ResponseWriter, r *http.Reques
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "cannot save credential group"})
 		return
+	}
+	if h.credentialGroups != nil {
+		if err := h.credentialGroups.RefreshCredentialGroup(r.Context(), saved.ID); err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "credential group saved but runtime update failed"})
+			return
+		}
 	}
 	status := http.StatusCreated
 	if r.Method == http.MethodPut {
