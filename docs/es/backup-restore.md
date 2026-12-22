@@ -1,28 +1,35 @@
 # Copia de seguridad y restauración
 
-NetConfig tiene dos componentes de almacenamiento independientes:
+NetConfig utiliza dos almacenes independientes:
 
-- SQLite contiene inventario, usuarios, configuraciones y estadísticas de sondeo.
-- Git contiene archivos de instantáneas e historial de cambios de configuración.
+- SQLite — inventario, usuarios, ajustes y estadísticas de sondeo;
+- Git — archivos de instantáneas e historial de cambios de configuración.
 
-Descargue ambos en **Configuración → Almacenamiento**.Los archivos comprimidos se generan en un directorio temporal y no se conservan en el servidor.No hay programación ni rotación automática de copias de seguridad.Los archivos SQLite contienen datos confidenciales;guárdelos de forma segura.Ninguno de los archivos contiene la clave maestra.
+En **Settings → Storage**, seleccione **Download SQLite backup** y **Download Git backup**. El navegador descarga dos archivos independientes. Se crean en un directorio temporal y no permanecen en el servidor. No existe programación ni rotación automática de copias de seguridad.
 
-## Copia de seguridad consistente
+![Descarga de archivos y restauración de SQLite y Git](../images/settings-backup.png)
 
-Para operaciones de rutina, descargue los archivos SQLite y Git juntos y registre la versión de lanzamiento.Guarde la llave maestra original en un lugar protegido separado.Remote Git no reemplaza la copia de seguridad de SQLite.
+El archivo SQLite contiene datos confidenciales y secretos cifrados, por lo que debe guardarse en un lugar protegido. Ningún archivo contiene la clave maestra: consérvela por separado.
 
-## Restaurar
+## Copia de seguridad coherente
 
-La restauración reemplaza solo el componente seleccionado y no crea una copia de seguridad.Descargue primero las copias de seguridad actuales.
+Para las copias periódicas, descargue los archivos SQLite y Git con el menor intervalo posible y registre la versión de NetConfig. Conserve la clave maestra original por separado en un lugar protegido. Git remoto no sustituye la copia de seguridad de SQLite.
 
-1. Detenga el trabajo activo y seleccione el tipo de archivo correspondiente.
-2. Restaure SQLite o Git a través del panel de almacenamiento.
-3. Espere a que el servicio se reinicie y desbloquéelo con la clave original si el modo manual está activo.
-4. Revise el informe de coherencia para los ID de dispositivos presentes solo en SQLite o solo en Git.
-5. Verifique los usuarios, la configuración, las ejecuciones recientes, las vistas previas de instantáneas y una encuesta manual del dispositivo.
+## Restauración
 
-La verificación de claves almacenadas rechaza una clave incorrecta.Si se pierde la clave, los secretos cifrados existentes no se pueden descifrar;restaurar los archivos de configuración por sí solo no los recupera.
+La restauración sustituye únicamente el componente seleccionado y no crea automáticamente una copia de seguridad. Descargue primero los archivos actuales. El tamaño máximo del archivo cargado es 512 MiB y su tipo debe corresponder al almacén seleccionado.
 
-## Antes de las actualizaciones
+1. Detenga el trabajo activo y espere a que finalicen los sondeos en curso.
+2. En **Configuration and statistics (SQLite)** o **Snapshot history (Git)**, seleccione **Choose archive** y el archivo correspondiente.
+3. Confirme la sustitución con **Restore SQLite** o **Restore Git**. NetConfig comprobará el archivo y la integridad de SQLite o del repositorio Git, sustituirá el almacén seleccionado y reiniciará el servicio.
+4. Espere a que vuelva a estar disponible e inicie sesión de nuevo. Si el modo manual está activado, desbloquee primero el almacén con la clave original.
+5. Revise el informe **SQLite and Git consistency after restore**: enumera los ID de dispositivos presentes solo en SQLite o solo en Git. Las incoherencias no se corrigen automáticamente.
+6. Compruebe usuarios, ajustes, ejecuciones recientes, visualización de instantáneas y sondeo manual.
 
-Realice una copia de seguridad de ambos componentes, conserve volúmenes y registre etiquetas de imágenes.Pruebe la recuperación en un entorno aislado antes de confiar en ella.No elimine la instalación anterior hasta que se haya verificado el estado, la autenticación, el historial y el sondeo.Consulte [Instalación](installation.md) y [Seguridad](security.md).
+La restauración por sí sola no comprueba si el archivo SQLite pertenece a la clave maestra actual. Al iniciarse, NetConfig verifica la clave de instalación; una clave incorrecta no permite desbloquear los secretos. Incluso tras un inicio correcto, compruebe la conexión con un dispositivo y con los servicios externos. Si la clave se pierde, los secretos cifrados existentes no se pueden descifrar; restaurar únicamente los archivos de configuración no los recupera.
+
+## Antes de actualizar
+
+Haga copias de ambos componentes, conserve los volúmenes y registre las etiquetas de las imágenes. Pruebe la recuperación en un entorno aislado antes de confiar en ella. No elimine la instalación anterior hasta comprobar el funcionamiento, la autenticación, el historial y el sondeo.
+
+Consulte [Instalación](installation.md) y [Seguridad](security.md).

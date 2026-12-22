@@ -10,7 +10,6 @@ type Config struct {
 	DataRoot          string
 	HTTPAddr          string
 	WebRoot           string
-	SecureCookies     bool
 	BootstrapAdmin    string
 	BootstrapPassword string
 }
@@ -36,7 +35,6 @@ func FromEnv() (Config, error) {
 	if storage.DataRoot != "" {
 		config.DataRoot = storage.DataRoot
 	}
-	config.SecureCookies = os.Getenv("NETCONFIG_SECURE_COOKIES") == "true"
 	config.BootstrapAdmin = os.Getenv("NETCONFIG_BOOTSTRAP_ADMIN")
 	config.BootstrapPassword = os.Getenv("NETCONFIG_BOOTSTRAP_PASSWORD")
 	if (config.BootstrapAdmin == "") != (config.BootstrapPassword == "") {

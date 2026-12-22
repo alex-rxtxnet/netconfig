@@ -91,7 +91,7 @@ func (s *authStore) RevokeUserSessions(_ context.Context, userID string, at time
 }
 
 func TestAuthLifecycleAndRoles(t *testing.T) {
-	handler := NewAuthHandler(&authStore{users: map[string]domain.User{}, sessions: map[string]domain.Session{}}, false)
+	handler := NewAuthHandler(&authStore{users: map[string]domain.User{}, sessions: map[string]domain.Session{}})
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/v1/admin/users", strings.NewReader(`{"username":"admin","password":"very-long-test-password","role":"admin"}`)))
 	if response.Code != http.StatusCreated {
@@ -131,7 +131,7 @@ func TestAuthLifecycleAndRoles(t *testing.T) {
 
 func TestDeleteUserRemovesOtherAccountButNotCurrentAdmin(t *testing.T) {
 	store := &authStore{users: map[string]domain.User{}, sessions: map[string]domain.Session{}}
-	handler := NewAuthHandler(store, false)
+	handler := NewAuthHandler(store)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/v1/admin/users", strings.NewReader(`{"username":"admin","password":"very-long-test-password","role":"admin"}`)))
 	var admin domain.User
@@ -163,7 +163,7 @@ func TestDeleteUserRemovesOtherAccountButNotCurrentAdmin(t *testing.T) {
 }
 
 func TestUserAdminRequiresAdminAndProtectsLastAdmin(t *testing.T) {
-	handler := NewAuthHandler(&authStore{users: map[string]domain.User{}, sessions: map[string]domain.Session{}}, false)
+	handler := NewAuthHandler(&authStore{users: map[string]domain.User{}, sessions: map[string]domain.Session{}})
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/api/v1/admin/users", strings.NewReader(`{"username":"admin","password":"very-long-test-password","role":"admin"}`)))
 	var admin domain.User
@@ -183,5 +183,37 @@ func TestUserAdminRequiresAdminAndProtectsLastAdmin(t *testing.T) {
 	handler.ServeHTTP(response, request)
 	if response.Code != http.StatusConflict {
 		t.Fatalf("last admin: %d %s", response.Code, response.Body.String())
+	}
+}
+
+func TestSessionCookieSecureFollowsRequestScheme(t *testing.T) {
+	handler := NewAuthHandler(&authStore{users: map[string]domain.User{}, sessions: map[string]domain.Session{}})
+	tests := []struct {
+		name       string
+		target     string
+		forwarded  string
+		wantSecure bool
+	}{
+		{name: "direct HTTP", target: "http://netconfig.test/login"},
+		{name: "direct HTTPS", target: "https://netconfig.test/login", wantSecure: true},
+		{name: "HTTPS proxy", target: "http://netconfig.test/login", forwarded: "https", wantSecure: true},
+		{name: "HTTPS proxy list", target: "http://netconfig.test/login", forwarded: " HTTPS, http", wantSecure: true},
+		{name: "HTTP proxy", target: "http://netconfig.test/login", forwarded: "http"},
+		{name: "unknown scheme", target: "http://netconfig.test/login", forwarded: "javascript"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodPost, test.target, nil)
+			if test.forwarded != "" {
+				request.Header.Set("X-Forwarded-Proto", test.forwarded)
+			}
+			cookie := handler.cookie(request, "token", time.Now().Add(time.Hour))
+			if cookie.Secure != test.wantSecure {
+				t.Fatalf("Secure=%v, want %v", cookie.Secure, test.wantSecure)
+			}
+			if !cookie.HttpOnly || cookie.SameSite != http.SameSiteStrictMode || cookie.Path != "/" {
+				t.Fatal("existing cookie protections changed")
+			}
+		})
 	}
 }

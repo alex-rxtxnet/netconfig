@@ -1,38 +1,85 @@
 # Configuración
 
-La mayoría de las configuraciones de tiempo de ejecución las administra un administrador en la interfaz de usuario web.Los cambios son versionados y auditados.La API nunca devuelve los secretos del dispositivo después de guardarlos.
+Los parámetros operativos se configuran mediante la interfaz web con una cuenta `admin`. Los secretos de dispositivos, fuentes de inventario y autenticación externa se almacenan cifrados y no se devuelven al navegador. La configuración ilustrada del primer dispositivo se describe en [Primeros pasos](getting-started.md).
+
+Las etiquetas siguientes corresponden a la interfaz inglesa mostrada en las capturas.
 
 ## Fuentes de inventario
 
-Abra **Fuentes** y configure CSV, PostgreSQL o NetBox.Obtenga una vista previa de la fuente antes de la sincronización.Cada fuente posee sólo sus propios registros;una sincronización fallida o incompleta no reemplaza el inventario válido.
+Abra **Sources → Add source** y seleccione uno de los tipos:
 
-Las rutas CSV se refieren al servidor o contenedor NetConfig, no a la computadora del administrador.Las fuentes SQL aceptan una consulta `SELECT` o `WITH` de solo lectura.NetBox utiliza lecturas de dispositivos paginados y un token de solo lectura.Utilice HTTPS fuera de laboratorios aislados.
+- **CSV file** — un archivo delimitado en el servidor o dentro del contenedor de NetConfig;
+- **PostgreSQL**, **MySQL** o **SQLite** — inventario procedente de una base de datos;
+- **NetBox** — dispositivos obtenidos mediante la API de NetBox.
 
-Para cada fuente, configure el mapeo de campos, un horario diario opcional y la política para dispositivos faltantes.Deshabilitar el sondeo conserva el historial de configuración.
+Las rutas CSV o SQLite se refieren al servidor NetConfig, no al equipo del administrador. El contenedor debe poder leer el archivo; si es necesario, añada el montaje de solo lectura correspondiente en Docker Compose. Las fuentes SQL aceptan una consulta `SELECT` o `WITH` de solo lectura. Utilice una cuenta de base de datos independiente con los privilegios mínimos necesarios.
 
-## Credenciales y reglas de asignación
+Para NetBox, indique la URL base sin la ruta de la API y un token con permiso de lectura de dispositivos. La asignación de campos de NetBox es fija: ID, nombre, IP primaria, fabricante y modelo. Utilice HTTPS fuera de un laboratorio aislado; **Allow HTTP in the lab** transmite el token sin cifrado.
 
-Cree un grupo de credenciales con el nombre de usuario y la contraseña del dispositivo.Si se requiere un modo privilegiado, cree un grupo ordenado de contraseña de habilitación.Luego cree una regla de asignación que coincida con la fuente, el proveedor y el modelo y seleccione:
+En la pestaña **Field mapping** para CSV y SQL, asigne los nombres de las columnas a **External ID**, **Device name**, **IP address**, **Vendor** y **Model**. El ID externo debe ser estable y único dentro de la fuente.
 
-- un perfil electoral;
-- un grupo de credenciales;
-- una lista ordenada de métodos y puertos SSH, Telnet o SSH-via-jump-host;
-- una regla de prioridad.Los valores más bajos se ejecutan primero y gana la primera regla coincidente.
+![Asignación de campos de la fuente de inventario](../images/source-device.png)
 
-Habilite el sondeo para dispositivos nuevos y recurrentes en la política de origen y luego sincronice.El inventario sigue siendo de sólo lectura;Las asignaciones se cambian mediante reglas.
+En la pestaña **Schedule** se configura:
 
-## Ejecución de sondeo
+- **Automatic synchronization**, junto con la hora y la zona horaria de la sincronización diaria;
+- **Enable new devices** y **Enable returning devices** — activa automáticamente el sondeo de dispositivos nuevos y que regresan;
+- **If a device disappears** — desactiva su sondeo o solo lo marca como ausente;
+- **Source active** — excluye temporalmente la fuente de la sincronización sin eliminar su configuración.
 
-En **Configuración**, configure los dispositivos simultáneos, el tiempo de espera de conexión, el tiempo de espera total de ejecución y los reintentos.El programa diario global sondea los dispositivos activos pero no sincroniza las fuentes.Los horarios de origen se configuran por separado.
+**Save** guarda la fuente. **Preview** la guarda, inicia la sincronización y abre el inventario importado. Cada fuente administra únicamente sus propios registros. Si la sincronización falla o devuelve datos incompletos, el inventario activo no se sustituye. Desactivar el sondeo conserva el historial de configuraciones.
 
-Un dispositivo no puede tener encuestas superpuestas.Las listas de comandos largas se pueden dividir en varias sesiones según el perfil.
+## Credenciales
+
+En **Credentials → Login groups**, cree un grupo con un **Group ID** permanente, un **Display name** descriptivo y el nombre de usuario y la contraseña del dispositivo. El ID no se puede cambiar después de crearlo. Un campo de contraseña vacío durante la edición conserva el valor anterior.
+
+![Formulario del grupo de credenciales del dispositivo](../images/credentials.png)
+
+Si los comandos requieren modo privilegiado, abra **Credentials → Enable passwords** y cree un grupo ordenado de contraseñas. Se prueban de arriba abajo hasta la primera correcta. El grupo de contraseñas enable se selecciona en el perfil de sondeo, no en la regla de asignación.
+
+## Reglas de asignación
+
+Abra **Assignment rules → Add** y configure:
+
+- **Scope**, **Vendor from source** y **Comma-separated models** — condiciones de coincidencia;
+- **Polling command profile** — comandos y procesamiento de resultados;
+- **Credential group** — credenciales de conexión;
+- **Connection methods** — lista ordenada de SSH, Telnet o SSH via jump host con puertos;
+- **Priority** — los valores menores se comprueban primero y se aplica la primera regla coincidente.
+
+![Regla de asignación y métodos de conexión](../images/assignment-rule.png)
+
+Los métodos de conexión se prueban de arriba abajo hasta el primero correcto. Para **SSH via jump host**, cree primero un servidor en **SSH jump host**. Después de cambiar una regla, sincronice de nuevo la fuente: guardar el formulario por sí solo no vuelve a calcular las asignaciones existentes.
+
+El inventario es de solo lectura. Las asignaciones de dispositivos se cambian mediante reglas y sincronización, no editando la fila del dispositivo.
+
+## Parámetros de sondeo
+
+En **Settings → Execution**, configure:
+
+- **Concurrent devices** — de 1 a 100 dispositivos simultáneos;
+- **Connection, seconds** — de 1 a 300 segundos por método de conexión;
+- **Entire run, seconds** — de 30 a 3600 segundos para toda la ejecución, incluidas las reconexiones por lotes;
+- **Retry attempts** — de 0 a 5 reintentos tras una ejecución fallida; cero significa un intento.
+
+Un dispositivo no puede ser sondeado por dos ejecuciones simultáneamente. Un perfil puede dividir una lista larga de comandos entre varias sesiones.
+
+**Settings → Global polling schedule** sondea todos los dispositivos activos diariamente a la hora y zona horaria indicadas. No sincroniza las fuentes: sus programaciones se configuran por separado en **Sources**. El sondeo manual sigue disponible con la programación activada.
+
+![Parámetros de ejecución, idioma y programación de sondeo](../images/settings-execution.png)
 
 ## Almacenamiento y Git remoto
 
-La base de datos SQLite almacena inventario, usuarios, configuraciones y estadísticas de ejecución.El directorio de Git almacena instantáneas sin procesar y procesadas con un historial de versiones.Los archivos existentes no se mueven automáticamente cuando cambian las rutas;es necesario reiniciar.
+SQLite almacena inventario, usuarios, ajustes y estadísticas de ejecuciones. El directorio Git almacena instantáneas sin procesar y procesadas con historial de versiones.
 
-Los envíos remotos opcionales de Git se producen después de nuevas confirmaciones locales.Una falla remota no descarta la instantánea local.Configure la URL del repositorio, la rama y las credenciales SSH o HTTP cifradas.
+En **Settings → Storage** puede cambiar las rutas de SQLite y Git. Los archivos existentes no se mueven automáticamente. Después de guardar, seleccione **Restart and apply** y confirme el reinicio; los sondeos activos se interrumpirán. Hasta el reinicio se utilizan las rutas anteriores.
+
+Si **Push new snapshots to remote Git** está activado, el envío se realiza después de cada nuevo commit local. Un error de envío remoto no elimina la instantánea local. Indique una URL sin credenciales, una rama y un método de autenticación: clave privada SSH, contraseña SSH o nombre de usuario HTTP y token/contraseña. **Check connection** comprueba el acceso y **Push now** envía el historial local cuando se solicita.
+
+![Almacenamiento y envío de instantáneas a Git remoto](../images/settings-storage.png)
 
 ## Idioma de la interfaz
 
-Inglés, ruso, alemán, español y chino simplificado están disponibles en **Configuración**.El idioma seleccionado se aplica a todos los usuarios.Consulte [Seguridad](security.md) y [Perfiles de sondeo](profiles.md).
+En **Settings → Interface language** están disponibles inglés, ruso, alemán, español y chino simplificado. El idioma seleccionado se aplica inmediatamente después de guardar y es común para todos los usuarios.
+
+Consulte también [Seguridad](security.md), [Perfiles de sondeo](getting-started/profiles.md) y [Copia de seguridad y restauración](backup-restore.md).

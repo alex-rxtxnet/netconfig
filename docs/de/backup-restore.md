@@ -1,28 +1,35 @@
 # Sichern und Wiederherstellen
 
-NetConfig verfügt über zwei unabhängige Speicherkomponenten:
+NetConfig verwendet zwei unabhängige Speicher:
 
-- SQLite enthält Inventar-, Benutzer-, Einstellungs- und Abfragestatistiken.
-- Git enthält Snapshot-Dateien und einen Konfigurationsänderungsverlauf.
+- SQLite — Inventar, Benutzer, Einstellungen und Abfragestatistiken;
+- Git — Snapshot-Dateien und Verlauf der Konfigurationsänderungen.
 
-Laden Sie beide unter **Einstellungen → Speicher** herunter.Archive werden in einem temporären Verzeichnis erstellt und nicht auf dem Server gespeichert.Es gibt keinen automatischen Backup-Zeitplan oder eine automatische Backup-Rotation.SQLite-Archive enthalten vertrauliche Daten;Bewahren Sie sie sicher auf.Keines der Archive enthält den Hauptschlüssel.
+Wählen Sie unter **Settings → Storage** die Optionen **Download SQLite backup** und **Download Git backup**. Der Browser lädt zwei unabhängige Archive herunter. Sie werden in einem temporären Verzeichnis erstellt und nicht auf dem Server aufbewahrt. Es gibt weder einen automatischen Sicherungszeitplan noch eine Rotation.
+
+![Archive herunterladen und SQLite und Git wiederherstellen](../images/settings-backup.png)
+
+Das SQLite-Archiv enthält vertrauliche Daten und verschlüsselte Geheimnisse und muss geschützt aufbewahrt werden. Kein Archiv enthält den Hauptschlüssel: Bewahren Sie ihn separat auf.
 
 ## Konsistente Sicherung
 
-Laden Sie für den Routinebetrieb SQLite- und Git-Archive dicht nebeneinander herunter und notieren Sie die Release-Version.Bewahren Sie den Original-Hauptschlüssel an einem separaten, geschützten Ort auf.Remote Git ist kein Ersatz für das SQLite-Backup.
+Laden Sie für regelmäßige Sicherungen die SQLite- und Git-Archive mit möglichst geringem zeitlichen Abstand herunter und notieren Sie die NetConfig-Version. Bewahren Sie den ursprünglichen Hauptschlüssel separat und geschützt auf. Remote-Git ersetzt keine SQLite-Sicherung.
 
-## Wiederherstellen
+## Wiederherstellung
 
-Bei der Wiederherstellung wird nur die ausgewählte Komponente ersetzt und keine Sicherheitskopie erstellt.Laden Sie zunächst aktuelle Backups herunter.
+Die Wiederherstellung ersetzt nur die ausgewählte Komponente und erstellt nicht automatisch eine Schutzkopie. Laden Sie zuerst die aktuellen Archive herunter. Die maximale Größe eines hochgeladenen Archivs beträgt 512 MiB; sein Typ muss zum ausgewählten Speicher passen.
 
-1. Stoppen Sie die aktive Arbeit und wählen Sie den passenden Archivtyp aus.
-2. Stellen Sie SQLite oder Git über das Speicherfenster wieder her.
-3. Warten Sie, bis der Dienst neu gestartet wird, und entsperren Sie ihn mit dem Originalschlüssel, wenn der manuelle Modus aktiv ist.
-4. Überprüfen Sie den Konsistenzbericht auf Geräte-IDs, die nur in SQLite oder nur in Git vorhanden sind.
-5. Überprüfen Sie Benutzer, Einstellungen, letzte Ausführungen, Snapshot-Vorschauen und eine manuelle Geräteabfrage.
+1. Beenden Sie aktive Arbeiten und warten Sie auf das Ende laufender Abfragen.
+2. Wählen Sie unter **Configuration and statistics (SQLite)** oder **Snapshot history (Git)** die Option **Choose archive** und die entsprechende Datei.
+3. Bestätigen Sie den Austausch mit **Restore SQLite** oder **Restore Git**. NetConfig prüft das Archiv sowie die Integrität von SQLite oder des Git-Repositorys, ersetzt den ausgewählten Speicher und startet den Dienst neu.
+4. Warten Sie, bis der Dienst verfügbar ist, und melden Sie sich erneut an. Ist der manuelle Modus aktiv, entsperren Sie den Speicher zuerst mit dem ursprünglichen Schlüssel.
+5. Prüfen Sie den Bericht **SQLite and Git consistency after restore**: Er listet Geräte-IDs, die nur in SQLite oder nur in Git vorhanden sind. Abweichungen werden nicht automatisch korrigiert.
+6. Prüfen Sie Benutzer, Einstellungen, letzte Läufe, Snapshot-Anzeige und manuelle Abfrage.
 
-Ein falscher Schlüssel wird durch die gespeicherte Schlüsselprüfung abgelehnt.Bei Verlust des Schlüssels können vorhandene verschlüsselte Geheimnisse nicht entschlüsselt werden;Durch das Wiederherstellen von Konfigurationsdateien allein werden diese nicht wiederhergestellt.
+Die Wiederherstellung selbst prüft nicht, ob das SQLite-Archiv zum aktuellen Hauptschlüssel gehört. Beim Start prüft NetConfig den Installationsschlüssel; ein falscher Schlüssel kann die Geheimnisse nicht entsperren. Testen Sie auch nach einem erfolgreichen Start die Verbindung zu einem Gerät und zu externen Diensten. Ist der Schlüssel verloren, können vorhandene verschlüsselte Geheimnisse nicht entschlüsselt werden; das Wiederherstellen von Konfigurationsdateien allein stellt sie nicht wieder her.
 
 ## Vor Upgrades
 
-Sichern Sie beide Komponenten, bewahren Sie Volumes auf und zeichnen Sie Image-Tags auf.Testen Sie die Wiederherstellung in einer isolierten Umgebung, bevor Sie sich darauf verlassen.Löschen Sie die vorherige Installation nicht, bis Zustand, Authentifizierung, Verlauf und Abfragen überprüft wurden.Siehe [Installation](installation.md) und [Sicherheit](security.md).
+Sichern Sie beide Komponenten, bewahren Sie die Volumes auf und notieren Sie die Image-Tags. Testen Sie die Wiederherstellung in einer isolierten Umgebung, bevor Sie sich darauf verlassen. Löschen Sie die vorherige Installation erst, nachdem Betrieb, Authentifizierung, Verlauf und Abfrage überprüft wurden.
+
+Siehe [Installation](installation.md) und [Sicherheit](security.md).

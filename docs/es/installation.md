@@ -2,11 +2,11 @@
 
 ## Requisitos
 
-Utilice un host Linux con Docker Engine y Docker Compose v2. NetConfig almacena el estado persistente en volúmenes con nombre. Antes de actualizar, haga copias de seguridad de la base de datos y del historial de instantáneas.
+La instalación requiere Linux y Docker Compose. NetConfig almacena el estado persistente en volúmenes con nombre. Antes de actualizar, cree [copias de seguridad](backup-restore.md) de la base de datos y del historial de instantáneas.
 
-## Inicio rápido de Docker Compose
+## Instalación
 
-Compose descarga la imagen oficial `rxtxnet/netconfig:latest` desde Docker Hub. Cree una clave maestra local única; nunca se incluye en Git ni en la imagen.
+Docker Compose descarga la imagen oficial `rxtxnet/netconfig:latest` desde Docker Hub. Cree una clave maestra local única; no se incluye en Git ni en la imagen.
 
 ```bash
 git clone https://github.com/alex-rxtxnet/netconfig.git
@@ -16,26 +16,27 @@ chmod 444 master_key
 docker compose up -d
 ```
 
-El contenedor sirve la interfaz web y la API en el puerto 8080 y monta `master_key` como solo lectura. Para producción, colóquelo detrás de un proxy inverso HTTPS.
+## Primer inicio de sesión
 
-## Primer administrador
+Abra `http://localhost:8080` en el host Docker o `http://<dirección-del-servidor>:8080` desde su red. Docker Compose monta `master_key` como solo lectura y utiliza los volúmenes persistentes `netconfig-database` y `netconfig-snapshots`.
 
-Con volúmenes vacíos, Compose crea el administrador inicial `admin/admin`. Inicie sesión y **cambie esta contraseña inmediatamente**.
+Con una base de datos vacía, Docker Compose crea el administrador inicial `admin/admin`. Inicie sesión y **cambie esta contraseña inmediatamente** siguiendo la [guía de primeros pasos](getting-started.md).
 
-Para elegir otras credenciales iniciales, establezca tanto `NETCONFIG_BOOTSTRAP_ADMIN` como `NETCONFIG_BOOTSTRAP_PASSWORD` antes del primer inicio con una base de datos vacía. Estas variables nunca restablecen un usuario ni una base de datos existentes.
+Para definir otras credenciales iniciales, cree un archivo `.env` en el directorio del proyecto antes del primer inicio:
 
-Los volúmenes `netconfig-database` y `netconfig-snapshots` conservan los datos de la aplicación. Haga copias de seguridad de ambos volúmenes y de `master_key`: sin la clave no se pueden recuperar las credenciales cifradas.
-
-## Actualización
-
-Conserve la misma clave maestra y los volúmenes persistentes. Para fijar una versión concreta en lugar de `latest`, establezca `NETCONFIG_VERSION` antes de descargar:
-
-```bash
-export NETCONFIG_VERSION=v0.1.0
-docker compose pull
-docker compose up -d
+```dotenv
+NETCONFIG_BOOTSTRAP_ADMIN=admin
+NETCONFIG_BOOTSTRAP_PASSWORD=XXXXXXX
 ```
 
-## Desarrollo local
+Sustituya `XXXXXXX` por su propia contraseña única. Ambas variables son obligatorias conjuntamente. Solo se aplican con una base de datos vacía y nunca restablecen un usuario existente. No publique `.env`.
 
-NetConfig requiere Go 1.26 o posterior, Git y Node.js 22 para la interfaz web. Consulte [Desarrollo](development.md). Siguiente: [Configuración](configuration.md).
+## HTTPS
+
+Para utilizar HTTPS, dirija un proxy inverso al puerto HTTP `8080` de NetConfig. No es necesario configurar TLS ni variables adicionales dentro de la aplicación. El proxy inverso debe enviar el encabezado estándar `X-Forwarded-Proto`; cuando su valor es `https`, NetConfig marca automáticamente la cookie de sesión con el indicador `Secure`.
+
+## Clave maestra y datos
+
+Haga copias de seguridad de ambos almacenes y conserve `master_key` por separado: si se pierde la clave, las credenciales cifradas no se pueden recuperar. No añada `master_key` ni `.env` a Git.
+
+A continuación: [Primeros pasos](getting-started.md) y [Configuración](configuration.md).

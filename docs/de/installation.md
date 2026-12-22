@@ -2,11 +2,11 @@
 
 ## Anforderungen
 
-Verwenden Sie einen Linux-Host mit Docker Engine und Docker Compose v2. NetConfig speichert den dauerhaften Zustand in benannten Volumes. Sichern Sie vor Upgrades sowohl die Datenbank als auch den Snapshot-Verlauf.
+Für die Installation werden Linux und Docker Compose benötigt. NetConfig speichert seinen dauerhaften Zustand in benannten Volumes. Erstellen Sie vor einem Upgrade [Sicherungen](backup-restore.md) der Datenbank und des Snapshot-Verlaufs.
 
-## Docker Compose Schnellstart
+## Installation
 
-Compose lädt das offizielle Image `rxtxnet/netconfig:latest` von Docker Hub. Erstellen Sie einen eindeutigen lokalen Hauptschlüssel; er wird weder in Git noch in das Image aufgenommen.
+Docker Compose lädt das offizielle Image `rxtxnet/netconfig:latest` von Docker Hub. Erstellen Sie einen eindeutigen lokalen Hauptschlüssel; er gelangt weder in Git noch in das Image.
 
 ```bash
 git clone https://github.com/alex-rxtxnet/netconfig.git
@@ -16,26 +16,27 @@ chmod 444 master_key
 docker compose up -d
 ```
 
-Der Container stellt Web-UI und API über Port 8080 bereit und bindet `master_key` schreibgeschützt ein. Platzieren Sie ihn für den Produktionsbetrieb hinter einem HTTPS-Reverse-Proxy.
+## Erste Anmeldung
 
-## Erster Administrator
+Öffnen Sie `http://localhost:8080` auf dem Docker-Host oder `http://<Server-Adresse>:8080` aus Ihrem Netzwerk. Docker Compose bindet `master_key` schreibgeschützt ein und verwendet die persistenten Volumes `netconfig-database` und `netconfig-snapshots`.
 
-Bei leeren Volumes erstellt Compose den initialen Administrator `admin/admin`. Melden Sie sich an und **ändern Sie dieses Passwort sofort**.
+Bei einer leeren Datenbank erstellt Docker Compose den initialen Administrator `admin/admin`. Melden Sie sich an und **ändern Sie dieses Passwort sofort** gemäß der [Anleitung für die ersten Schritte](getting-started.md).
 
-Um andere initiale Zugangsdaten zu wählen, setzen Sie sowohl `NETCONFIG_BOOTSTRAP_ADMIN` als auch `NETCONFIG_BOOTSTRAP_PASSWORD` vor dem ersten Start mit einer leeren Datenbank. Diese Variablen setzen niemals einen vorhandenen Benutzer oder eine vorhandene Datenbank zurück.
+Um andere initiale Zugangsdaten festzulegen, erstellen Sie vor dem ersten Start eine `.env`-Datei im Projektverzeichnis:
 
-Die Volumes `netconfig-database` und `netconfig-snapshots` bewahren die Anwendungsdaten auf. Sichern Sie beide Volumes und `master_key`: Ohne den Schlüssel können verschlüsselte Zugangsdaten nicht wiederhergestellt werden.
-
-## Upgrade
-
-Behalten Sie denselben Hauptschlüssel und dieselben persistenten Volumes bei. Um eine bestimmte Version anstelle von `latest` festzulegen, setzen Sie `NETCONFIG_VERSION` vor dem Download:
-
-```bash
-export NETCONFIG_VERSION=v0.1.0
-docker compose pull
-docker compose up -d
+```dotenv
+NETCONFIG_BOOTSTRAP_ADMIN=admin
+NETCONFIG_BOOTSTRAP_PASSWORD=XXXXXXX
 ```
 
-## Lokale Entwicklung
+Ersetzen Sie `XXXXXXX` durch ein eigenes eindeutiges Passwort. Beide Variablen müssen gemeinsam angegeben werden. Sie gelten nur bei einer leeren Datenbank und setzen niemals einen vorhandenen Benutzer zurück. Veröffentlichen Sie `.env` nicht.
 
-NetConfig erfordert Go 1.26 oder neuer, Git und Node.js 22 für die Web-UI. Siehe [Entwicklung](development.md). Weiter: [Konfiguration](configuration.md).
+## HTTPS
+
+Für HTTPS leiten Sie einen Reverse-Proxy an den HTTP-Port `8080` von NetConfig weiter. TLS und zusätzliche Variablen müssen nicht innerhalb der Anwendung konfiguriert werden. Der Reverse-Proxy muss den Standard-Header `X-Forwarded-Proto` senden; bei dem Wert `https` versieht NetConfig das Session-Cookie automatisch mit dem Flag `Secure`.
+
+## Hauptschlüssel und Daten
+
+Sichern Sie beide Speicher und bewahren Sie `master_key` zusätzlich separat auf: Ohne den Schlüssel können verschlüsselte Zugangsdaten nicht wiederhergestellt werden. Fügen Sie `master_key` und `.env` nicht zu Git hinzu.
+
+Weiter: [Erste Schritte](getting-started.md) und [Konfiguration](configuration.md).

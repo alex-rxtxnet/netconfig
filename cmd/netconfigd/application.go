@@ -110,7 +110,7 @@ func buildApplication(ctx context.Context, cfg config.Config, db *gorm.DB, key [
 	handler := api.NewHandler(runs, flow, devices, activeProfiles, targets)
 	admin := store.NewAdminRepository(db)
 	handler.SetAdmin(admin)
-	authHandler := api.NewAuthHandler(users, cfg.SecureCookies)
+	authHandler := api.NewAuthHandler(users)
 	authHandler.SetAudit(admin)
 	externalStore := store.NewExternalAuthRepository(db, cipher)
 	totpService := authtotp.NewService(externalStore, cipher, nil)

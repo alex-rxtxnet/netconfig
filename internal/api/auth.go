@@ -39,7 +39,6 @@ type AuthStore interface {
 type AuthHandler struct {
 	mux      *http.ServeMux
 	users    AuthStore
-	secure   bool
 	audit    AuditStore
 	flow     *authflow.Service
 	totp     *authtotp.Service
@@ -51,8 +50,8 @@ func (h *AuthHandler) SetExternalAuth(flow *authflow.Service, totp *authtotp.Ser
 	h.flow, h.totp, h.external = flow, totp, external
 }
 
-func NewAuthHandler(users AuthStore, secure bool) *AuthHandler {
-	h := &AuthHandler{mux: http.NewServeMux(), users: users, secure: secure}
+func NewAuthHandler(users AuthStore) *AuthHandler {
+	h := &AuthHandler{mux: http.NewServeMux(), users: users}
 	h.mux.HandleFunc("POST /api/v1/auth/login", h.login)
 	h.mux.HandleFunc("POST /api/v1/auth/totp/verify", h.verifyTOTP)
 	h.mux.HandleFunc("POST /api/v1/auth/logout", h.logout)
@@ -119,8 +118,10 @@ func hashToken(token string) string {
 	sum := sha256.Sum256([]byte(token))
 	return hex.EncodeToString(sum[:])
 }
-func (h *AuthHandler) cookie(token string, expires time.Time) *http.Cookie {
-	return &http.Cookie{Name: sessionCookie, Value: token, Path: "/", HttpOnly: true, Secure: h.secure, SameSite: http.SameSiteStrictMode, Expires: expires, MaxAge: int(time.Until(expires).Seconds())}
+func (h *AuthHandler) cookie(r *http.Request, token string, expires time.Time) *http.Cookie {
+	forwardedProto := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0])
+	secure := r.TLS != nil || strings.EqualFold(forwardedProto, "https")
+	return &http.Cookie{Name: sessionCookie, Value: token, Path: "/", HttpOnly: true, Secure: secure, SameSite: http.SameSiteStrictMode, Expires: expires, MaxAge: int(time.Until(expires).Seconds())}
 }
 func (h *AuthHandler) login(w http.ResponseWriter, r *http.Request) {
 	if !sameOrigin(r) {
@@ -171,7 +172,7 @@ func (h *AuthHandler) completeLogin(w http.ResponseWriter, r *http.Request, prin
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "session error"})
 		return
 	}
-	http.SetCookie(w, h.cookie(token, session.ExpiresAt))
+	http.SetCookie(w, h.cookie(r, token, session.ExpiresAt))
 	Audit(r.Context(), h.audit, "auth.login", "success", principal.Username, principal.ID, "", string(principal.Source)+" authentication")
 	writeJSON(w, http.StatusOK, domain.User{ID: principal.ID, Username: principal.Username, Role: principal.Role, Active: true, Source: principal.Source})
 }
@@ -210,7 +211,7 @@ func (h *AuthHandler) logout(w http.ResponseWriter, r *http.Request) {
 		_ = h.users.RevokeSession(r.Context(), session.ID, time.Now())
 		Audit(r.Context(), h.audit, "auth.logout", "success", current.Username, current.ID, "", "session revoked")
 	}
-	http.SetCookie(w, h.cookie("", time.Unix(1, 0)))
+	http.SetCookie(w, h.cookie(r, "", time.Unix(1, 0)))
 	w.WriteHeader(http.StatusNoContent)
 }
 func (h *AuthHandler) me(w http.ResponseWriter, r *http.Request) {

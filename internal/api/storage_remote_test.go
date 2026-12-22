@@ -219,7 +219,7 @@ func TestStorageRestartRequiresAdminAndWritesAudit(t *testing.T) {
 	now := time.Now()
 	users.sessions[hashToken("viewer-token")] = domain.Session{UserID: viewer.ID, ExpiresAt: now.Add(time.Hour)}
 	users.sessions[hashToken("admin-token")] = domain.Session{UserID: admin.ID, ExpiresAt: now.Add(time.Hour)}
-	auth := NewAuthHandler(users, false)
+	auth := NewAuthHandler(users)
 	audit := &restartAuditStore{}
 	storage := NewStorageHandler(filepath.Join(t.TempDir(), "storage.json"), config.Storage{}, nil, audit)
 	called := 0

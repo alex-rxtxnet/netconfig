@@ -1,8 +1,8 @@
 # Entwicklung
 
-## Stapel
+## Technologie-Stack
 
-Das Backend nutzt Go, GORM, SQLite und go-git.Die Web-Benutzeroberfläche verwendet React, TypeScript, Vite und shadcn/ui.Gerätetreiber sind deklarative YAML-Profile und keine benutzerdefinierten Python- oder Expect-Programme.
+Das Backend verwendet Go, GORM, SQLite und go-git. Die Weboberfläche verwendet React, TypeScript, Vite und shadcn/ui. Gerätetreiber sind versionierte Abfrageprofile, die über die Weboberfläche bearbeitet werden, und keine separaten Python- oder Expect-Programme.
 
 ## Backend-Prüfungen
 
@@ -14,9 +14,9 @@ go vet ./...
 go build ./cmd/netconfigd
 ```
 
-Tests dürfen nur festgeschriebene Fixtures verwenden.Geben Sie keine echten Anmeldeinformationen, Hauptschlüssel, Produktionsdatenbanken, Inventar oder gesammelten Snapshots weiter.
+Tests verwenden ausschließlich festgeschriebene Fixtures. Übergeben Sie keine echten Zugangsdaten, Hauptschlüssel, Produktionsdatenbanken, Inventare oder erfassten Snapshots.
 
-## Web-UI-Prüfungen
+## Prüfungen der Weboberfläche
 
 ```bash
 npm ci --prefix web
@@ -24,14 +24,16 @@ npm test --prefix web
 npm run build --prefix web
 ```
 
-Die fünf Gebietsschemadateien müssen identische Schlüsselpfade und Interpolationsplatzhalter haben.Die Dokumentation enthält für jede Sprache die gleichen sieben Dateien.Relative Links und übersetzte Überschriftenanker werden validiert.
+Die fünf Gebietsschemadateien müssen identische Schlüsselpfade und Interpolationsplatzhalter haben. Die Dokumentation enthält für jede Sprache dieselben dreizehn Dateien. Relative Links und übersetzte Überschriftenanker werden automatisch geprüft.
 
 ## Hinzufügen einer Gerätefamilie
 
-Kopieren Sie zunächst ein Profil unter **Profile**.Passen Sie Eingabeaufforderungsmuster an, richten Sie Befehle ein, aktivieren Sie Verhalten und Befehle.Legen Sie `commands_per_session`, Verzögerung und maximale Sitzungen für Geräte fest, die keine lange Ausgabe in einer Anfrage zurückgeben können.Fügen Sie Ersetzungen für flüchtige oder sensible Werte hinzu und konfigurieren Sie die Analyse nur, wenn eine Tabellenansicht erforderlich ist.
+Kopieren Sie zunächst ein Profil unter **Profiles**. Konfigurieren Sie Prompt-Muster, initiale Sitzungsbefehle und Enable-Verhalten. Legen Sie **Commands per session**, **Delay between sessions** und **Maximum sessions** für Geräte fest, die lange Ausgaben nicht in einer Anfrage liefern können. Fügen Sie Ersetzungen für veränderliche oder vertrauliche Werte hinzu. Konfigurieren Sie die Ausgabeanalyse nur, wenn eine Tabellenansicht benötigt wird.
 
-Testen Sie mit einem echten isolierten Gerät.Ein erfolgreicher generischer SSH-Test beweist nicht, dass ein Anbieterprofil funktioniert.Behalten Sie die Rohausgabe bei und fügen Sie repräsentative, bereinigte Fixtures für Parser hinzu.
+Testen Sie das Profil auf einem echten isolierten Gerät. Ein erfolgreicher allgemeiner SSH-Test beweist nicht, dass ein Herstellerprofil funktioniert. Bewahren Sie die Rohausgabe auf und fügen Sie repräsentative, bereinigte Fixtures für Parser hinzu.
 
 ## Beitragsworkflow
 
-Nutzen Sie gezielte Änderungen mit Tests.Führen Sie vor dem Absenden alle Prüfungen durch.Halten Sie die öffentliche Dokumentation frei von internen Adressen, Anmeldeinformationen und Bereitstellungsmetadaten.Siehe [Abfrageprofile](profiles.md) und [Konfiguration](configuration.md).
+Nehmen Sie kleine, gezielte Änderungen mit Tests vor. Führen Sie vor dem Übermitteln alle Prüfungen aus. Die öffentliche Dokumentation darf keine internen Adressen, Zugangsdaten oder Deployment-Metadaten enthalten.
+
+Siehe [Abfrageprofile](getting-started/profiles.md) und [Konfiguration](configuration.md).
